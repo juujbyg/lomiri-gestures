@@ -193,6 +193,7 @@ ItemPage {
                 property bool swipeScreenshot: true
                 property bool doubleTapWake: false
                 property bool lockButtons: true
+                property bool doubleTapSleep: true
             }
 
             ListItem.Standard {
@@ -358,6 +359,32 @@ ItemPage {
                 wrapMode: Text.WordWrap
                 visible: packLockButtonsRow.visible
                 opacity: packLockButtonsRow.enabled ? 1 : 0.5
+            }
+
+            SettingsListItems.Standard {
+                id: packDoubleTapSleepRow
+                text: i18n.tr("Double tap to sleep")
+                Switch {
+                    objectName: "packDoubleTapSleep"
+                    property bool serverChecked: packSettings.doubleTapSleep
+                    onServerCheckedChanged: checked = serverChecked
+                    Component.onCompleted: checked = serverChecked
+                    onTriggered: packSettings.doubleTapSleep = checked
+                }
+                showDivider: false
+            }
+
+            Label {
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    leftMargin: units.gu(2)
+                    rightMargin: units.gu(2)
+                }
+                text: i18n.tr("Double-tap the lock screen, or the empty left part of the status bar, to turn the screen off.")
+                wrapMode: Text.WordWrap
+                visible: packDoubleTapSleepRow.visible
+                opacity: packDoubleTapSleepRow.enabled ? 1 : 0.5
             }
         }
     }

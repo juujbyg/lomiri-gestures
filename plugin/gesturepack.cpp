@@ -16,6 +16,9 @@
 //   GesturePack.gestures          three-finger gestures
 //   GesturePack.swipeScreenshot   three fingers down takes a screenshot
 //   GesturePack.lockButtons       camera and flashlight on the lock screen
+//   GesturePack.doubleTapSleep    double tap the lock screen or the status bar to sleep
+//   GesturePack.sleep()           presses the power key: the screen goes off and locks,
+//                                 exactly as with the real button (repowerd handles it)
 //
 // Settings live in ~/.config/lomiri-gesture-pack/settings.conf ([General]).
 
@@ -34,7 +37,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-static const int KEYS[] = {KEY_LEFTALT, KEY_LEFT, KEY_LEFTMETA, KEY_W, KEY_ESC};
+static const int KEYS[] = {KEY_LEFTALT, KEY_LEFT, KEY_LEFTMETA, KEY_W, KEY_ESC, KEY_POWER};
 static const int SETTLE_MS = 1000;  // the compositor needs a moment to pick up a new device
 static const int HOLD_MS = 30;      // time between pressing and releasing
 
@@ -49,6 +52,7 @@ class GesturePack : public QObject
     Q_PROPERTY(bool gestures READ gestures WRITE setGestures NOTIFY settingsChanged)
     Q_PROPERTY(bool swipeScreenshot READ swipeScreenshot WRITE setSwipeScreenshot NOTIFY settingsChanged)
     Q_PROPERTY(bool lockButtons READ lockButtons WRITE setLockButtons NOTIFY settingsChanged)
+    Q_PROPERTY(bool doubleTapSleep READ doubleTapSleep WRITE setDoubleTapSleep NOTIFY settingsChanged)
 
 public:
     explicit GesturePack(QObject *parent = nullptr) : QObject(parent)
@@ -81,6 +85,7 @@ public:
     bool gestures() const { return m_s.gestures; }
     bool swipeScreenshot() const { return m_s.swipeScreenshot; }
     bool lockButtons() const { return m_s.lockButtons; }
+    bool doubleTapSleep() const { return m_s.doubleTapSleep; }
 
     void setMode(const QString &v) { Settings s = m_s; s.mode = cleanMode(v); apply(s); }
     void setSide(const QString &v) { Settings s = m_s; s.side = cleanSide(v); apply(s); }
@@ -89,10 +94,12 @@ public:
     void setGestures(bool v) { Settings s = m_s; s.gestures = v; apply(s); }
     void setSwipeScreenshot(bool v) { Settings s = m_s; s.swipeScreenshot = v; apply(s); }
     void setLockButtons(bool v) { Settings s = m_s; s.lockButtons = v; apply(s); }
+    void setDoubleTapSleep(bool v) { Settings s = m_s; s.doubleTapSleep = v; apply(s); }
 
     Q_INVOKABLE bool back() { return combo({KEY_LEFTALT, KEY_LEFT}); }
     Q_INVOKABLE bool apps() { return combo({KEY_LEFTMETA, KEY_W}); }
     Q_INVOKABLE bool escape() { return combo({KEY_ESC}); }
+    Q_INVOKABLE bool sleep() { return combo({KEY_POWER}); }
 
 Q_SIGNALS:
     void readyChanged();
@@ -107,11 +114,13 @@ private:
         bool gestures = true;
         bool swipeScreenshot = true;
         bool lockButtons = true;
+        bool doubleTapSleep = true;
         bool operator==(const Settings &o) const
         {
             return mode == o.mode && side == o.side && qFuzzyCompare(position + 1, o.position + 1)
                 && barScreenshot == o.barScreenshot && gestures == o.gestures
-                && swipeScreenshot == o.swipeScreenshot && lockButtons == o.lockButtons;
+                && swipeScreenshot == o.swipeScreenshot && lockButtons == o.lockButtons
+                && doubleTapSleep == o.doubleTapSleep;
         }
     };
 
@@ -193,6 +202,7 @@ private:
         s.gestures = toBool(q.value("gestures"), s.gestures);
         s.swipeScreenshot = toBool(q.value("swipeScreenshot"), s.swipeScreenshot);
         s.lockButtons = toBool(q.value("lockButtons"), s.lockButtons);
+        s.doubleTapSleep = toBool(q.value("doubleTapSleep"), s.doubleTapSleep);
         return s;
     }
 
@@ -211,6 +221,7 @@ private:
             if (s.gestures != m_s.gestures) q.setValue("gestures", s.gestures);
             if (s.swipeScreenshot != m_s.swipeScreenshot) q.setValue("swipeScreenshot", s.swipeScreenshot);
             if (s.lockButtons != m_s.lockButtons) q.setValue("lockButtons", s.lockButtons);
+            if (s.doubleTapSleep != m_s.doubleTapSleep) q.setValue("doubleTapSleep", s.doubleTapSleep);
         }
         m_s = s;
         Q_EMIT settingsChanged();

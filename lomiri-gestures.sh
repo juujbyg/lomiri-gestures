@@ -149,7 +149,7 @@ mount_all() {
         undo_mounts; return 1
     fi
     cp "$HERE/files/Components/GesturePackOverlay.qml" "$HERE/files/Components/MultiFingerGestures.qml" \
-        "$HERE/files/Components/GesturePackLockButtons.qml" "$COPY/Components/"
+        "$HERE/files/Components/GesturePackLockButtons.qml" "$HERE/files/Components/GesturePackSleepArea.qml"         "$COPY/Components/"
     # Camera and flashlight on the lock screen: optional, so a mismatch only skips it.
     if ! python3 -I "$HERE/make-greeter.py" "$TARGET/Greeter/GreeterView.qml" "$COPY/Greeter/GreeterView.qml" >/dev/null; then
         cp "$TARGET/Greeter/GreeterView.qml" "$COPY/Greeter/GreeterView.qml"
@@ -213,7 +213,7 @@ restart_and_check() {
     local pid errors state
     pid=$(shell_pid)
     errors=$(as_user journalctl --user _PID="$pid" --no-pager -o cat 2>/dev/null |
-             grep -E "lomiri/+(Shell\.qml|Stage/Stage\.qml|Greeter/GreeterView\.qml|Components/(GesturePackOverlay|MultiFingerGestures|GesturePackLockButtons)\.qml)|GesturePack" |
+             grep -E "lomiri/+(Shell\.qml|Stage/Stage\.qml|Greeter/GreeterView\.qml|Components/(GesturePackOverlay|MultiFingerGestures|GesturePackLockButtons|GesturePackSleepArea)\.qml)|GesturePack" |
              grep -v "Unable to assign PanelState_QMLTYPE_")
     state=$(as_user systemctl --user is-active "$UNIT")
     if [ "$state" != active ] || [ -n "$errors" ]; then

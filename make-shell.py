@@ -4,7 +4,7 @@
 
 Two changes:
  - a Loader for Components/GesturePackOverlay.qml (floating navigation), plus
-   the screenshot helper. If the overlay (or the GesturePack plugin) fails to
+   the screenshot helper and a double-tap-to-sleep strip on the status bar. If the overlay (or the GesturePack plugin) fails to
    load, only the overlay is missing and the shell keeps working.
  - the four-finger tap area becomes MultiFingerGestures (three-finger swipes).
    With gestures off, or without the plugin, it behaves like stock: only the
@@ -60,6 +60,23 @@ OVERLAY = """
             id: gesturePackShotDone
             interval: 500
             onTriggered: gesturePack.hiding = false
+        }
+        // Gesture Pack: double tap the empty left part of the status bar to sleep.
+        // The right part opens the indicators on a single tap, so it is left alone.
+        Loader {
+            id: gesturePackSleepStrip
+            objectName: "gesturePackSleepStrip"
+            z: 1                // above the panel, which only gets a passive watcher on top
+            anchors.top: parent.top
+            anchors.left: parent.left
+            width: parent.width * 0.45
+            height: panel.panelHeight
+            source: "Components/GesturePackSleepArea.qml"
+            onLoaded: item.allowed = Qt.binding(function() {
+                return !panel.indicators.shown && !launcher.drawerShown
+                    && !stage.spreadShown && !panel.focusedSurfaceIsFullscreen
+                    && !wizard.active && !tutorial.running
+            })
         }
 """
 
@@ -155,7 +172,7 @@ def main(stock, out):
         sys.exit("already patched")
     if text.count(OVERLAY_ANCHOR) != 1 or text.count(TAP_AREA) != 1:
         sys.exit("Shell.qml doesn't look like the one this was made for")
-    for name in ("gesturePack", "gesturePackShotDelay", "gesturePackShotDone", "multiFingerGestures"):
+    for name in ("gesturePack", "gesturePackShotDelay", "gesturePackShotDone", "gesturePackSleepStrip", "multiFingerGestures"):
         if f"id: {name}\n" in text:
             sys.exit(f"Shell.qml already has an id {name}")
     text = text.replace(OVERLAY_ANCHOR, OVERLAY_ANCHOR + OVERLAY)

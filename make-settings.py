@@ -69,6 +69,7 @@ def section(dt2w):
                 property bool swipeScreenshot: true
                 property bool doubleTapWake: false
                 property bool lockButtons: true
+                property bool doubleTapSleep: true
             }
 
             ListItem.Standard {
@@ -142,6 +143,8 @@ def section(dt2w):
 """
     out += switch("packLockButtons", "lockButtons", 'i18n.tr("Camera and flashlight")',
                   'i18n.tr("Press and hold the bottom corners of the lock screen: the camera on the left (it opens once you unlock), the flashlight on the right.")')
+    out += switch("packDoubleTapSleep", "doubleTapSleep", 'i18n.tr("Double tap to sleep")',
+                  'i18n.tr("Double-tap the lock screen, or the empty left part of the status bar, to turn the screen off.")')
     if dt2w:
         out += """
             ListItem.Standard {

@@ -658,6 +658,23 @@ StyledItem {
             interval: 500
             onTriggered: gesturePack.hiding = false
         }
+        // Gesture Pack: double tap the empty left part of the status bar to sleep.
+        // The right part opens the indicators on a single tap, so it is left alone.
+        Loader {
+            id: gesturePackSleepStrip
+            objectName: "gesturePackSleepStrip"
+            z: 1                // above the panel, which only gets a passive watcher on top
+            anchors.top: parent.top
+            anchors.left: parent.left
+            width: parent.width * 0.45
+            height: panel.panelHeight
+            source: "Components/GesturePackSleepArea.qml"
+            onLoaded: item.allowed = Qt.binding(function() {
+                return !panel.indicators.shown && !launcher.drawerShown
+                    && !stage.spreadShown && !panel.focusedSurfaceIsFullscreen
+                    && !wizard.active && !tutorial.running
+            })
+        }
 
         SwipeArea {
             objectName: "fullscreenSwipeDown"

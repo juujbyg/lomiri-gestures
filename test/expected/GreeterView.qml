@@ -373,6 +373,14 @@ FocusScope {
             anchors.centerIn: parent
         }
 
+        // Gesture Pack: double tap anywhere on the lock screen to sleep.
+        Loader {
+            id: gesturePackSleepArea
+            objectName: "gesturePackSleepArea"
+            anchors.fill: parent
+            z: 9
+            source: "../Components/GesturePackSleepArea.qml"
+        }
         // Gesture Pack: camera and flashlight in the bottom corners.
         Loader {
             id: gesturePackLockButtons

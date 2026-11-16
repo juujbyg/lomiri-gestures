@@ -1,4 +1,5 @@
-"""Add the camera and flashlight buttons to the lock screen's cover page.
+"""Add the camera and flashlight buttons, and double-tap-to-sleep, to the lock
+screen's cover page.
 
     python make-greeter.py <stock Greeter/GreeterView.qml> <out GreeterView.qml>
 
@@ -15,6 +16,14 @@ ANCHOR = """        Clock {
 """
 
 BUTTONS = """
+        // Gesture Pack: double tap anywhere on the lock screen to sleep.
+        Loader {
+            id: gesturePackSleepArea
+            objectName: "gesturePackSleepArea"
+            anchors.fill: parent
+            z: 9
+            source: "../Components/GesturePackSleepArea.qml"
+        }
         // Gesture Pack: camera and flashlight in the bottom corners.
         Loader {
             id: gesturePackLockButtons
