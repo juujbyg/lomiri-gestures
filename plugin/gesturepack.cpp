@@ -19,16 +19,23 @@
 //   GesturePack.doubleTapSleep    double tap the lock screen or the status bar to sleep
 //   GesturePack.sleep()           presses the power key: the screen goes off and locks,
 //                                 exactly as with the real button (repowerd handles it)
+//   DoubleTapWatcher { active; onDoubleTapped }   sees double taps in its rectangle
+//                                 without taking any input from the items below
 //
 // Settings live in ~/.config/lomiri-gesture-pack/settings.conf ([General]).
 
 #include <QDir>
 #include <QFileSystemWatcher>
+#include <QLineF>
+#include <QPointer>
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QTouchEvent>
+#include <QtQuick/QQuickItem>
+#include <QtQuick/QQuickWindow>
 #include <QtQml>
 
 #include <fcntl.h>
@@ -242,6 +249,118 @@ private:
     QFileSystemWatcher m_watcher;
 };
 
+// DoubleTapWatcher: emits doubleTapped() for two quick one-finger taps inside
+// its own rectangle. It never takes part in input delivery: it accepts no
+// touch or mouse events and only watches its window's events through an event
+// filter that always lets them through. A TapHandler here (even with only a
+// passive grab) stopped Lomiri's DragHandle, so the lock screen couldn't be
+// swiped away.
+class DoubleTapWatcher : public QQuickItem
+{
+    Q_OBJECT
+    Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+
+public:
+    explicit DoubleTapWatcher(QQuickItem *parent = nullptr) : QQuickItem(parent)
+    {
+        setAcceptedMouseButtons(Qt::NoButton);
+        setAcceptTouchEvents(false);
+        setFlag(ItemHasContents, false);
+    }
+    ~DoubleTapWatcher() override { watch(nullptr); }
+
+    bool active() const { return m_active; }
+    void setActive(bool v)
+    {
+        if (v == m_active) return;
+        m_active = v;
+        m_down = false;
+        m_lastTap = -1;
+        Q_EMIT activeChanged();
+    }
+
+    static const int SLOP_PX = 40;      // a touch that moves further is a drag
+    static const int TAP_MS = 350;      // longest press that counts as a tap
+    static const int GAP_MS = 400;      // longest wait between the two taps
+    static const int NEAR_PX = 150;     // the second tap must land near the first
+
+Q_SIGNALS:
+    void activeChanged();
+    void doubleTapped();
+
+protected:
+    void itemChange(ItemChange change, const ItemChangeData &data) override
+    {
+        if (change == ItemSceneChange) watch(data.window);
+        QQuickItem::itemChange(change, data);
+    }
+
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        switch (e->type()) {
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::TouchEnd:
+            touch(static_cast<QTouchEvent *>(e));
+            break;
+        case QEvent::TouchCancel:
+            m_down = false;
+            break;
+        default:
+            break;
+        }
+        return false;   // never consume anything
+    }
+
+private:
+    void watch(QQuickWindow *w)
+    {
+        if (m_window) m_window->removeEventFilter(this);
+        m_window = w;
+        if (m_window) m_window->installEventFilter(this);
+    }
+
+    bool inside(const QPointF &scenePos) const
+    {
+        return m_active && isVisible() && isEnabled() && width() > 0 && height() > 0
+            && contains(mapFromScene(scenePos));
+    }
+
+    void touch(QTouchEvent *e)
+    {
+        const auto &points = e->touchPoints();
+        const qint64 t = qint64(e->timestamp());
+        if (points.size() != 1) { m_down = false; m_lastTap = -1; return; }
+        const QTouchEvent::TouchPoint &p = points.first();
+        const QPointF pos = p.scenePos();
+        if (p.state() == Qt::TouchPointPressed) {
+            m_down = inside(pos);
+            m_downPos = pos;
+            m_downTime = t;
+            return;
+        }
+        if (!m_down) return;
+        if (QLineF(m_downPos, pos).length() > SLOP_PX) { m_down = false; m_lastTap = -1; return; }
+        if (p.state() != Qt::TouchPointReleased) return;
+        m_down = false;
+        if (t - m_downTime > TAP_MS || !inside(pos)) { m_lastTap = -1; return; }
+        if (m_lastTap >= 0 && m_downTime - m_lastTap <= GAP_MS
+                && QLineF(m_lastPos, pos).length() <= NEAR_PX) {
+            m_lastTap = -1;
+            Q_EMIT doubleTapped();
+            return;
+        }
+        m_lastTap = t;
+        m_lastPos = pos;
+    }
+
+    QPointer<QQuickWindow> m_window;
+    bool m_active = true;
+    bool m_down = false;
+    QPointF m_downPos, m_lastPos;
+    qint64 m_downTime = 0, m_lastTap = -1;
+};
+
 class GesturePackPlugin : public QQmlExtensionPlugin
 {
     Q_OBJECT
@@ -252,6 +371,7 @@ public:
     {
         qmlRegisterSingletonType<GesturePack>(uri, 1, 0, "GesturePack",
             [](QQmlEngine *, QJSEngine *) -> QObject * { return new GesturePack; });
+        qmlRegisterType<DoubleTapWatcher>(uri, 1, 0, "DoubleTapWatcher");
     }
 };
 

@@ -10,7 +10,7 @@ cd /src
 export PKG_CONFIG_LIBDIR=/usr/lib/aarch64-linux-gnu/pkgconfig
 /usr/lib/qt5/bin/moc gesturepack.cpp -o gesturepack.moc
 aarch64-linux-gnu-g++ -O2 -fPIC -shared -std=c++17 -Wall gesturepack.cpp -o out/libGesturePack.so \
-    $(pkg-config --cflags --libs Qt5Qml Qt5Core)
+    $(pkg-config --cflags --libs Qt5Quick Qt5Qml Qt5Gui Qt5Core)
 rm -f gesturepack.moc
 '
 mkdir -p ../GesturePack && cp out/libGesturePack.so ../GesturePack/ && cp qmldir ../GesturePack/ && rm -rf out
