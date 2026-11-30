@@ -2,13 +2,15 @@
 
     python make-shell.py <stock Shell.qml> <out Shell.qml>
 
-Two changes:
+Three changes:
  - a Loader for Components/GesturePackOverlay.qml (floating navigation), plus
    the screenshot helper and a double-tap-to-sleep strip on the status bar. If the overlay (or the GesturePack plugin) fails to
    load, only the overlay is missing and the shell keeps working.
  - the four-finger tap area becomes MultiFingerGestures (three-finger swipes).
    With gestures off, or without the plugin, it behaves like stock: only the
    four-finger tap, which opens the app drawer.
+ - volume down doesn't change the volume while a camera app that uses it as
+   its shutter is in front (SHUTTER_APPS).
 Shell.qml itself never imports the plugin.
 """
 import sys
@@ -166,6 +168,25 @@ GESTURES = """        // Gesture Pack: three-finger gestures (Components/MultiFi
 """
 
 
+VOLUME_DOWN = """        onVolumeDownTriggered: volumeControl.volumeDown();
+"""
+
+# Apps that use volume down as their shutter: while one is in front (and the phone is unlocked),
+# the key only takes the picture, with no volume change and no volume popup. The app still gets the key.
+SHUTTER_APPS = ["camera.zubozrout_camera"]
+
+VOLUME_DOWN_PATCHED = """        // Gesture Pack: in a camera app that uses volume down as its shutter, the key only takes
+        // the picture: no volume change, no popup. The app still gets the key.
+        onVolumeDownTriggered: {
+            var shutterApps = %s;
+            var app = shell.focusedApplicationId || "";
+            if (!shell.showingGreeter && shutterApps.some(function(id) { return app.indexOf(id) === 0; }))
+                return;
+            volumeControl.volumeDown();
+        }
+""" % ("[" + ", ".join('"%s"' % a for a in SHUTTER_APPS) + "]")
+
+
 def main(stock, out):
     text = open(stock, "rb").read().decode()
     if "gesturePack" in text:
@@ -177,6 +198,11 @@ def main(stock, out):
             sys.exit(f"Shell.qml already has an id {name}")
     text = text.replace(OVERLAY_ANCHOR, OVERLAY_ANCHOR + OVERLAY)
     text = text.replace(TAP_AREA, GESTURES)
+    # Optional: if Lomiri changes this line, only the camera shutter part is left out
+    if text.count(VOLUME_DOWN) == 1:
+        text = text.replace(VOLUME_DOWN, VOLUME_DOWN_PATCHED)
+    else:
+        print("volume down line not found: camera shutter apps will also change the volume")
     with open(out, "w", newline="\n") as f:
         f.write(text)
     print(f"wrote {out}")

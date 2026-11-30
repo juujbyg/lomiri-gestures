@@ -294,7 +294,15 @@ StyledItem {
         objectName: "physicalKeysMapper"
 
         onPowerKeyLongPressed: dialogs.showPowerDialog();
-        onVolumeDownTriggered: volumeControl.volumeDown();
+        // Gesture Pack: in a camera app that uses volume down as its shutter, the key only takes
+        // the picture: no volume change, no popup. The app still gets the key.
+        onVolumeDownTriggered: {
+            var shutterApps = ["camera.zubozrout_camera"];
+            var app = shell.focusedApplicationId || "";
+            if (!shell.showingGreeter && shutterApps.some(function(id) { return app.indexOf(id) === 0; }))
+                return;
+            volumeControl.volumeDown();
+        }
         onVolumeUpTriggered: volumeControl.volumeUp();
         onScreenshotTriggered: itemGrabber.capture(shell);
     }
