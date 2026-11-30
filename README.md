@@ -40,7 +40,7 @@ You need Ubuntu Touch 24.04 on an arm64 phone, with Developer Mode on and a pass
    tar xf lomiri-gestures-0.2.1.tar.gz
    cd lomiri-gestures
    ```
-   `sha256sum` must print the SHA-256 shown in this README on GitHub and on the release page, which proves the download wasn't changed.
+   `sha256sum` must print `23a74ccb7873a4cfe197fcf92b1c6cee61e004a89f02b81e28985f5078470387`, which proves the download wasn't changed.
 2. Turn it on until the next reboot:
    ```sh
    sudo ./lomiri-gestures.sh on
