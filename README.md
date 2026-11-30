@@ -11,12 +11,14 @@ Navigation in thumb reach, gestures and screenshots for Ubuntu Touch. Everything
 | **Three fingers down for a screenshot** | Swipe down with three fingers in an app to take a screenshot. |
 | **Lock screen: camera and flashlight** | Press and hold the bottom-left corner of the lock screen for the camera, or the bottom-right for the flashlight. |
 | **Double tap to wake** | Double-tap the screen to wake the phone. Only shown on phones whose touch panel supports it (Pixel 3a and 3a XL). |
+| **Double tap to sleep** | Double-tap the lock screen, or the empty left part of the status bar, to turn the screen off. |
 
 - Drag the button or bar where you like. The round button snaps to the left or right, and the bar also to the middle; both remember their height and move up when the keyboard opens.
 - Press and hold the button or bar to take a screenshot, switch style or hide it.
 - Navigation is hidden on the lock screen, in the app drawer and switcher, and in fullscreen apps. Screenshots never include the button or bar.
 - One and two fingers always go to the app, so scrolling and pinch-to-zoom are unaffected. While three fingers are down, a label names the action; slide back before lifting to cancel.
 - Screenshots go to `~/Pictures/Screenshots`, like Vol+ and Vol−, and open in the screenshot editor if it's on.
+- In camera apps that use volume down as their shutter (for now [ut-camera](https://gitlab.com/zubozrout/ut-camera), `camera.zubozrout`), volume down only takes the picture: the volume doesn't change and its popup doesn't show. Everywhere else, and on the lock screen, it works as usual. The app itself has to take the picture on volume down.
 
 It's unofficial and needs root (`sudo`). It never writes to the read-only system: everything is mounted from `/run`, so a reboot (if not made permanent) or `off` gives you the stock shell back.
 
@@ -33,12 +35,12 @@ You need Ubuntu Touch 24.04 on an arm64 phone, with Developer Mode on and a pass
 1. Open the Terminal app (it comes with the phone) and type these lines, one at a time:
    ```sh
    cd ~/Downloads
-   wget https://github.com/juujbyg/lomiri-gestures/releases/download/v0.2.0/lomiri-gestures-0.2.0.tar.gz
-   sha256sum lomiri-gestures-0.2.0.tar.gz
-   tar xf lomiri-gestures-0.2.0.tar.gz
+   wget https://github.com/juujbyg/lomiri-gestures/releases/download/v0.2.1/lomiri-gestures-0.2.1.tar.gz
+   sha256sum lomiri-gestures-0.2.1.tar.gz
+   tar xf lomiri-gestures-0.2.1.tar.gz
    cd lomiri-gestures
    ```
-   `sha256sum` must print `d48f693c6aae38c145e4dd3b028d00ce6372856fa2bde9a4c3f6279f4ca3f606`, which proves the download wasn't changed.
+   `sha256sum` must print the SHA-256 shown in this README on GitHub and on the release page, which proves the download wasn't changed.
 2. Turn it on until the next reboot:
    ```sh
    sudo ./lomiri-gestures.sh on
@@ -102,9 +104,9 @@ At each start, `lomiri-gestures.sh` makes copies of these files from your phone,
 
 | File | Change | Made by |
 |---|---|---|
-| Lomiri's `Shell.qml` | A `Loader` for `files/Components/GesturePackOverlay.qml`, screenshots, and `MultiFingerGestures` in place of the four-finger tap area | `make-shell.py` |
+| Lomiri's `Shell.qml` | A `Loader` for `files/Components/GesturePackOverlay.qml`, screenshots, the status bar's double-tap-to-sleep strip, `MultiFingerGestures` in place of the four-finger tap area, and volume down left to camera apps that use it as their shutter (`SHUTTER_APPS`) | `make-shell.py` |
 | Lomiri's `Stage/Stage.qml` | Switching apps in opening order, and opening the switcher | `make-stage.py` |
-| Lomiri's `Greeter/GreeterView.qml` | A `Loader` for `files/Components/GesturePackLockButtons.qml` on the lock screen's cover page | `make-greeter.py` |
+| Lomiri's `Greeter/GreeterView.qml` | A `Loader` for `files/Components/GesturePackLockButtons.qml` on the lock screen's cover page, and double tap to sleep there | `make-greeter.py` |
 | The UI toolkit's `PageHeader.qml` | Back presses the header's back or close action | `make-uitk.py` |
 | System Settings' Gestures page | The choices | `make-settings.py` |
 
@@ -148,7 +150,7 @@ Tested on a Pixel 3a XL with Ubuntu Touch 24.04-2.x (daily, Lomiri 0.5.0).
 
 ## History
 
-Version 0.1 of this repository was the three-finger gestures alone, as whole replacement files for one Lomiri build. 0.2 joins them with a floating Back button (once a separate project, Lomiri Nav), screenshots, lock screen shortcuts and double tap to wake. They all change the same shell files, so they couldn't run side by side. The changes are now made at each start from the phone's own files, so small system updates no longer stop them.
+Version 0.1 of this repository was the three-finger gestures alone, as whole replacement files for one Lomiri build. 0.2 joins them with a floating Back button (once a separate project, Lomiri Nav), screenshots, lock screen shortcuts and double tap to wake. They all change the same shell files, so they couldn't run side by side. The changes are now made at each start from the phone's own files, so small system updates no longer stop them. 0.2.1 adds double tap to sleep, and volume down as a camera shutter without the volume popup.
 
 ## License
 
