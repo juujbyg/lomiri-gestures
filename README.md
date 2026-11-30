@@ -30,12 +30,15 @@ It's unofficial and needs root (`sudo`). It never writes to the read-only system
 
 You need Ubuntu Touch 24.04 on an arm64 phone, with Developer Mode on and a password set (for `sudo`).
 
-1. Download the latest release (`lomiri-gestures-<version>.tar.gz`) on the phone. Then, in the Terminal app:
+1. Open the Terminal app (it comes with the phone) and type these lines, one at a time:
    ```sh
    cd ~/Downloads
-   tar xf lomiri-gestures-*.tar.gz
+   wget https://github.com/juujbyg/lomiri-gestures/releases/download/v0.2.0/lomiri-gestures-0.2.0.tar.gz
+   sha256sum lomiri-gestures-0.2.0.tar.gz
+   tar xf lomiri-gestures-0.2.0.tar.gz
    cd lomiri-gestures
    ```
+   `sha256sum` must print `d48f693c6aae38c145e4dd3b028d00ce6372856fa2bde9a4c3f6279f4ca3f606`, which proves the download wasn't changed.
 2. Turn it on until the next reboot:
    ```sh
    sudo ./lomiri-gestures.sh on
