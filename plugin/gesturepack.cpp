@@ -22,12 +22,18 @@
 //   DoubleTapWatcher { active; onDoubleTapped }   sees double taps in its rectangle
 //                                 without taking any input from the items below
 //
-// Settings live in ~/.config/lomiri-gesture-pack/settings.conf ([General]).
+//   GesturePack.drawerFolders     folders in the app drawer on or off
+//   GesturePack.folders           the drawer's folders, as JSON text:
+//                                 [{"name": "Games", "apps": ["<appId>", ...]}, ...]
+//
+// Settings live in ~/.config/lomiri-gesture-pack/settings.conf ([General]),
+// the folders in folders.json next to it.
 
 #include <QDir>
 #include <QFileSystemWatcher>
 #include <QLineF>
 #include <QPointer>
+#include <QSaveFile>
 #include <QQmlEngine>
 #include <QQmlExtensionPlugin>
 #include <QSettings>
@@ -60,6 +66,8 @@ class GesturePack : public QObject
     Q_PROPERTY(bool swipeScreenshot READ swipeScreenshot WRITE setSwipeScreenshot NOTIFY settingsChanged)
     Q_PROPERTY(bool lockButtons READ lockButtons WRITE setLockButtons NOTIFY settingsChanged)
     Q_PROPERTY(bool doubleTapSleep READ doubleTapSleep WRITE setDoubleTapSleep NOTIFY settingsChanged)
+    Q_PROPERTY(bool drawerFolders READ drawerFolders WRITE setDrawerFolders NOTIFY settingsChanged)
+    Q_PROPERTY(QString folders READ folders WRITE setFolders NOTIFY foldersChanged)
 
 public:
     explicit GesturePack(QObject *parent = nullptr) : QObject(parent)
@@ -67,7 +75,9 @@ public:
         m_dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/lomiri-gesture-pack";
         QDir().mkpath(m_dir);
         m_path = m_dir + "/settings.conf";
+        m_foldersPath = m_dir + "/folders.json";
         load();
+        m_folders = readFolders();
         // QSettings replaces the file when it saves, so watch the folder too.
         m_watcher.addPath(m_dir);
         if (QFile::exists(m_path)) m_watcher.addPath(m_path);
@@ -93,6 +103,8 @@ public:
     bool swipeScreenshot() const { return m_s.swipeScreenshot; }
     bool lockButtons() const { return m_s.lockButtons; }
     bool doubleTapSleep() const { return m_s.doubleTapSleep; }
+    bool drawerFolders() const { return m_s.drawerFolders; }
+    QString folders() const { return m_folders; }
 
     void setMode(const QString &v) { Settings s = m_s; s.mode = cleanMode(v); apply(s); }
     void setSide(const QString &v) { Settings s = m_s; s.side = cleanSide(v); apply(s); }
@@ -102,6 +114,18 @@ public:
     void setSwipeScreenshot(bool v) { Settings s = m_s; s.swipeScreenshot = v; apply(s); }
     void setLockButtons(bool v) { Settings s = m_s; s.lockButtons = v; apply(s); }
     void setDoubleTapSleep(bool v) { Settings s = m_s; s.doubleTapSleep = v; apply(s); }
+    void setDrawerFolders(bool v) { Settings s = m_s; s.drawerFolders = v; apply(s); }
+    void setFolders(const QString &v)
+    {
+        if (v == m_folders) return;
+        QSaveFile f(m_foldersPath);
+        if (!f.open(QIODevice::WriteOnly) || f.write(v.toUtf8()) < 0 || !f.commit()) {
+            qWarning("GesturePack: cannot save %s", qPrintable(m_foldersPath));
+            return;
+        }
+        m_folders = v;
+        Q_EMIT foldersChanged();
+    }
 
     Q_INVOKABLE bool back() { return combo({KEY_LEFTALT, KEY_LEFT}); }
     Q_INVOKABLE bool apps() { return combo({KEY_LEFTMETA, KEY_W}); }
@@ -111,6 +135,7 @@ public:
 Q_SIGNALS:
     void readyChanged();
     void settingsChanged();
+    void foldersChanged();
 
 private:
     struct Settings {
@@ -122,12 +147,13 @@ private:
         bool swipeScreenshot = true;
         bool lockButtons = true;
         bool doubleTapSleep = true;
+        bool drawerFolders = true;
         bool operator==(const Settings &o) const
         {
             return mode == o.mode && side == o.side && qFuzzyCompare(position + 1, o.position + 1)
                 && barScreenshot == o.barScreenshot && gestures == o.gestures
                 && swipeScreenshot == o.swipeScreenshot && lockButtons == o.lockButtons
-                && doubleTapSleep == o.doubleTapSleep;
+                && doubleTapSleep == o.doubleTapSleep && drawerFolders == o.drawerFolders;
         }
     };
 
@@ -210,6 +236,7 @@ private:
         s.swipeScreenshot = toBool(q.value("swipeScreenshot"), s.swipeScreenshot);
         s.lockButtons = toBool(q.value("lockButtons"), s.lockButtons);
         s.doubleTapSleep = toBool(q.value("doubleTapSleep"), s.doubleTapSleep);
+        s.drawerFolders = toBool(q.value("drawerFolders"), s.drawerFolders);
         return s;
     }
 
@@ -229,6 +256,7 @@ private:
             if (s.swipeScreenshot != m_s.swipeScreenshot) q.setValue("swipeScreenshot", s.swipeScreenshot);
             if (s.lockButtons != m_s.lockButtons) q.setValue("lockButtons", s.lockButtons);
             if (s.doubleTapSleep != m_s.doubleTapSleep) q.setValue("doubleTapSleep", s.doubleTapSleep);
+            if (s.drawerFolders != m_s.drawerFolders) q.setValue("drawerFolders", s.drawerFolders);
         }
         m_s = s;
         Q_EMIT settingsChanged();
@@ -239,13 +267,23 @@ private:
         if (QFile::exists(m_path) && !m_watcher.files().contains(m_path)) m_watcher.addPath(m_path);
         Settings s = read();
         if (!(s == m_s)) { m_s = s; Q_EMIT settingsChanged(); }
+        QString f = readFolders();
+        if (f != m_folders) { m_folders = f; Q_EMIT foldersChanged(); }
+    }
+
+    // At most 256 KB; anything else (missing, unreadable, too big) is no folders.
+    QString readFolders() const
+    {
+        QFile f(m_foldersPath);
+        if (!f.open(QIODevice::ReadOnly) || f.size() > 256 * 1024) return QStringLiteral("[]");
+        return QString::fromUtf8(f.readAll());
     }
 
     int m_fd = -1;
     bool m_ready = false;
     bool m_busy = false;
     Settings m_s;
-    QString m_dir, m_path;
+    QString m_dir, m_path, m_foldersPath, m_folders;
     QFileSystemWatcher m_watcher;
 };
 

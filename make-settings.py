@@ -3,8 +3,8 @@
     python make-settings.py [--dt2w] <stock PageComponent.qml> <out PageComponent.qml>
 
 Navigation (Off, Back button, Back/Home/Apps), a Screenshot button on the bar,
-three-finger gestures, three fingers down for a screenshot, and camera and
-flashlight on the lock screen. With --dt2w
+three-finger gestures, three fingers down for a screenshot, camera and
+flashlight on the lock screen, and folders in the app drawer. With --dt2w
 (only when this phone's touch panel supports it), also double tap to wake.
 
 The choices go to ~/.config/lomiri-gesture-pack/settings.conf, the file the
@@ -70,6 +70,7 @@ def section(dt2w):
                 property bool doubleTapWake: false
                 property bool lockButtons: true
                 property bool doubleTapSleep: true
+                property bool drawerFolders: true
             }
 
             ListItem.Standard {
@@ -145,6 +146,18 @@ def section(dt2w):
                   'i18n.tr("Press and hold the bottom corners of the lock screen: the camera on the left (it opens once you unlock), the flashlight on the right.")')
     out += switch("packDoubleTapSleep", "doubleTapSleep", 'i18n.tr("Double tap to sleep")',
                   'i18n.tr("Double-tap the lock screen, or the empty left part of the status bar, to turn the screen off.")')
+    out += """
+            ListItem.Standard {
+                height: units.gu(2)
+                showDivider: true
+            }
+
+            SettingsItemTitle {
+                text: i18n.tr("App drawer")
+            }
+"""
+    out += switch("packDrawerFolders", "drawerFolders", 'i18n.tr("Folders")',
+                  'i18n.tr("Press and hold an app in the app drawer and pick Move to folder. Folders show first; search still finds the apps inside them.")')
     if dt2w:
         out += """
             ListItem.Standard {

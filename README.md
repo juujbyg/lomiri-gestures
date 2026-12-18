@@ -12,12 +12,14 @@ Navigation in thumb reach, gestures and screenshots for Ubuntu Touch. Everything
 | **Lock screen: camera and flashlight** | Press and hold the bottom-left corner of the lock screen for the camera, or the bottom-right for the flashlight. |
 | **Double tap to wake** | Double-tap the screen to wake the phone. Only shown on phones whose touch panel supports it (Pixel 3a and 3a XL). |
 | **Double tap to sleep** | Double-tap the lock screen, or the empty left part of the status bar, to turn the screen off. |
+| **Folders in the app drawer** | Press and hold an app in the drawer and pick **Move to folder…**. Folders show first in the drawer. |
 
 - Drag the button or bar where you like. The round button snaps to the left or right, and the bar also to the middle; both remember their height and move up when the keyboard opens.
 - Press and hold the button or bar to take a screenshot, switch style or hide it.
 - Navigation is hidden on the lock screen, in the app drawer and switcher, and in fullscreen apps. Screenshots never include the button or bar.
 - One and two fingers always go to the app, so scrolling and pinch-to-zoom are unaffected. While three fingers are down, a label names the action; slide back before lifting to cancel.
 - Screenshots go to `~/Pictures/Screenshots`, like Vol+ and Vol−, and open in the screenshot editor if it's on.
+- Folders: tap one to open it, tap the name to rename it, and press and hold an app inside to take it out. **Remove folder** puts its apps back in the drawer; nothing is uninstalled. Search still finds apps inside folders. A folder is dropped when its last app leaves. Folders are kept in `~/.config/lomiri-gesture-pack/folders.json`. The drawer's press-and-hold menu also has **Pin shortcut** and **View in OpenStore** (the menu proposed to Lomiri upstream).
 - In camera apps that use volume down as their shutter (for now [ut-camera](https://gitlab.com/zubozrout/ut-camera), `camera.zubozrout`), volume down only takes the picture: the volume doesn't change and its popup doesn't show. Everywhere else, and on the lock screen, it works as usual. The app itself has to take the picture on volume down.
 
 It's unofficial and needs root (`sudo`). It never writes to the read-only system: everything is mounted from `/run`, so a reboot (if not made permanent) or `off` gives you the stock shell back.
@@ -64,7 +66,7 @@ sudo ./lomiri-gestures.sh install
 
 **After a system update**, it makes its changes again from the updated files at the next boot. If a file has changed in a way it doesn't know, it leaves that part out rather than risk the shell: if the shell part is left out, you simply get the stock shell, and `status` says `off`. Check for a newer release then.
 
-**To remove it** completely, including your choices:
+**To remove it** completely, including your choices and drawer folders:
 
 ```sh
 sudo /root/lomiri-gestures/lomiri-gestures.sh uninstall
@@ -108,6 +110,7 @@ At each start, `lomiri-gestures.sh` makes copies of these files from your phone,
 | Lomiri's `Stage/Stage.qml` | Switching apps in opening order, and opening the switcher | `make-stage.py` |
 | Lomiri's `Greeter/GreeterView.qml` | A `Loader` for `files/Components/GesturePackLockButtons.qml` on the lock screen's cover page, and double tap to sleep there | `make-greeter.py` |
 | The UI toolkit's `PageHeader.qml` | Back presses the header's back or close action | `make-uitk.py` |
+| Lomiri's `Launcher/Drawer.qml` | The press-and-hold menu (Pin shortcut, Move to folder, View in OpenStore), and a `Loader` for `files/Launcher/GesturePackDrawerFolders.qml`, which lists folders first; the stock list while searching | `make-drawer.py` |
 | System Settings' Gestures page | The choices | `make-settings.py` |
 
 Safety:
@@ -133,6 +136,7 @@ cd plugin && sh build.sh
 - On the phone, as root, while it is on and the phone is unlocked:
   - `test/plugin-test.sh` checks that a focused app receives Back from the plugin, and that udev doesn't tag the device as a keyboard.
   - `test/header-test.sh` checks a page with the toolkit's back, an app-made back, and a menu icon that Back must leave alone.
+  - `test/folders-test.sh` runs the drawer's folder logic with made-up apps and a throwaway settings folder (a test window shows for a few seconds), and saves pictures of an open folder and the picker to `/tmp/gpf-shots`.
 
 Tested on a Pixel 3a XL with Ubuntu Touch 24.04-2.x (daily, Lomiri 0.5.0).
 

@@ -194,6 +194,7 @@ ItemPage {
                 property bool doubleTapWake: false
                 property bool lockButtons: true
                 property bool doubleTapSleep: true
+                property bool drawerFolders: true
             }
 
             ListItem.Standard {
@@ -385,6 +386,41 @@ ItemPage {
                 wrapMode: Text.WordWrap
                 visible: packDoubleTapSleepRow.visible
                 opacity: packDoubleTapSleepRow.enabled ? 1 : 0.5
+            }
+
+            ListItem.Standard {
+                height: units.gu(2)
+                showDivider: true
+            }
+
+            SettingsItemTitle {
+                text: i18n.tr("App drawer")
+            }
+
+            SettingsListItems.Standard {
+                id: packDrawerFoldersRow
+                text: i18n.tr("Folders")
+                Switch {
+                    objectName: "packDrawerFolders"
+                    property bool serverChecked: packSettings.drawerFolders
+                    onServerCheckedChanged: checked = serverChecked
+                    Component.onCompleted: checked = serverChecked
+                    onTriggered: packSettings.drawerFolders = checked
+                }
+                showDivider: false
+            }
+
+            Label {
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    leftMargin: units.gu(2)
+                    rightMargin: units.gu(2)
+                }
+                text: i18n.tr("Press and hold an app in the app drawer and pick Move to folder. Folders show first; search still finds the apps inside them.")
+                wrapMode: Text.WordWrap
+                visible: packDrawerFoldersRow.visible
+                opacity: packDrawerFoldersRow.enabled ? 1 : 0.5
             }
 
             ListItem.Standard {

@@ -15,7 +15,8 @@
 # copies in /run, from this phone's own files, and mounted over the originals:
 #  - Lomiri's Shell.qml and Stage/Stage.qml: the floating navigation, the
 #    three-finger gestures and screenshots; Greeter/GreeterView.qml: camera and
-#    flashlight on the lock screen,
+#    flashlight on the lock screen; Launcher/Drawer.qml: folders in the app
+#    drawer,
 #  - the UI toolkit's PageHeader.qml learns the Back shortcut (Alt+Left),
 #  - System Settings > Gestures gets the choices.
 # A part whose file doesn't look as expected is left out. The GesturePack QML
@@ -155,6 +156,14 @@ mount_all() {
         cp "$TARGET/Greeter/GreeterView.qml" "$COPY/Greeter/GreeterView.qml"
         echo "The lock screen has changed; camera and flashlight there are left out." >&2
     fi
+    # Folders in the app drawer: optional, so a mismatch only skips it.
+    if python3 -I "$HERE/make-drawer.py" "$TARGET/Launcher/Drawer.qml" "$COPY/Launcher/Drawer.qml" >/dev/null; then
+        cp "$HERE/files/Launcher/GesturePackDrawerFolders.qml" "$HERE/files/Launcher/GesturePackFolderView.qml" \
+            "$HERE/files/Launcher/GesturePackFolderPicker.qml" "$COPY/Launcher/"
+    else
+        cp "$TARGET/Launcher/Drawer.qml" "$COPY/Launcher/Drawer.qml"
+        echo "The app drawer has changed; folders are left out." >&2
+    fi
     echo gesture-pack > "$COPY/.gesture-pack"
     chown -R root:root "$COPY"; chmod -R a+rX,go-w "$COPY"
     mount --bind "$COPY" "$TARGET" || { undo_mounts; return 1; }
@@ -213,7 +222,7 @@ restart_and_check() {
     local pid errors state
     pid=$(shell_pid)
     errors=$(as_user journalctl --user _PID="$pid" --no-pager -o cat 2>/dev/null |
-             grep -E "lomiri/+(Shell\.qml|Stage/Stage\.qml|Greeter/GreeterView\.qml|Components/(GesturePackOverlay|MultiFingerGestures|GesturePackLockButtons|GesturePackSleepArea)\.qml)|GesturePack" |
+             grep -E "lomiri/+(Shell\.qml|Stage/Stage\.qml|Greeter/GreeterView\.qml|Launcher/Drawer\.qml|Components/(GesturePackOverlay|MultiFingerGestures|GesturePackLockButtons|GesturePackSleepArea)\.qml)|GesturePack" |
              grep -v "Unable to assign PanelState_QMLTYPE_")
     state=$(as_user systemctl --user is-active "$UNIT")
     if [ "$state" != active ] || [ -n "$errors" ]; then
