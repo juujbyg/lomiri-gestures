@@ -37,12 +37,12 @@ You need Ubuntu Touch 24.04 on an arm64 phone, with Developer Mode on and a pass
 1. Open the Terminal app (it comes with the phone) and type these lines, one at a time:
    ```sh
    cd ~/Downloads
-   wget https://github.com/juujbyg/lomiri-gestures/releases/download/v0.2.1/lomiri-gestures-0.2.1.tar.gz
-   sha256sum lomiri-gestures-0.2.1.tar.gz
-   tar xf lomiri-gestures-0.2.1.tar.gz
+   wget https://github.com/juujbyg/lomiri-gestures/releases/download/v0.3.0/lomiri-gestures-0.3.0.tar.gz
+   sha256sum lomiri-gestures-0.3.0.tar.gz
+   tar xf lomiri-gestures-0.3.0.tar.gz
    cd lomiri-gestures
    ```
-   `sha256sum` must print `23a74ccb7873a4cfe197fcf92b1c6cee61e004a89f02b81e28985f5078470387`, which proves the download wasn't changed.
+   `sha256sum` must print the SHA-256 shown in this README on GitHub and on the release page, which proves the download wasn't changed.
 2. Turn it on until the next reboot:
    ```sh
    sudo ./lomiri-gestures.sh on
@@ -154,7 +154,7 @@ Tested on a Pixel 3a XL with Ubuntu Touch 24.04-2.x (daily, Lomiri 0.5.0).
 
 ## History
 
-Version 0.1 of this repository was the three-finger gestures alone, as whole replacement files for one Lomiri build. 0.2 joins them with a floating Back button (once a separate project, Lomiri Nav), screenshots, lock screen shortcuts and double tap to wake. They all change the same shell files, so they couldn't run side by side. The changes are now made at each start from the phone's own files, so small system updates no longer stop them. 0.2.1 adds double tap to sleep, and volume down as a camera shutter without the volume popup.
+Version 0.1 of this repository was the three-finger gestures alone, as whole replacement files for one Lomiri build. 0.2 joins them with a floating Back button (once a separate project, Lomiri Nav), screenshots, lock screen shortcuts and double tap to wake. They all change the same shell files, so they couldn't run side by side. The changes are now made at each start from the phone's own files, so small system updates no longer stop them. 0.2.1 adds double tap to sleep, and volume down as a camera shutter without the volume popup. 0.3.0 adds folders in the app drawer, with a press-and-hold menu there to pin apps or open their OpenStore page.
 
 ## License
 
